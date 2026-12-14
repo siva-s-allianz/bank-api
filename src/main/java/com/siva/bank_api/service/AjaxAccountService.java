@@ -22,7 +22,7 @@ public class AjaxAccountService {
 
     public String createAccount(AjaxAccountForm form) {
 
-        int accountNumber = Math.toIntExact(form.getAccountNumber());
+        String accountNumber = String.valueOf(Math.toIntExact(form.getAccountNumber()));
 
         // Check whether the account number already exists
         if (bankAccountRepository.findByAccountNumber(accountNumber).isPresent()) {

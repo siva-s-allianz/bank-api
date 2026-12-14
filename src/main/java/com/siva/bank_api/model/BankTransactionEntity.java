@@ -9,8 +9,8 @@ public class BankTransactionEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    private int accountNumber;
+    @Column(name = "account_number", nullable = false, length = 15)
+    private String accountNumber;
     private String type;
     private double amount;
     private LocalDateTime transactionDate;
@@ -19,7 +19,7 @@ public class BankTransactionEntity {
     }
 
     public BankTransactionEntity(
-            int accountNumber,
+            String accountNumber,
             String type,
             double amount) {
 
@@ -33,7 +33,7 @@ public class BankTransactionEntity {
         return id;
     }
 
-    public int getAccountNumber() {
+    public String getAccountNumber() {
         return accountNumber;
     }
 

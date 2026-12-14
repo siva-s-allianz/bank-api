@@ -18,7 +18,7 @@ public class BankTransactionService {
         this.bankTransactionRepository = bankTransactionRepository;
     }
 
-    public List<BankTransactionEntity> getTransactions(int accountNumber) {
+    public List<BankTransactionEntity> getTransactions(String accountNumber) {
 
         return bankTransactionRepository
                 .findByAccountNumberOrderByIdDesc(accountNumber);
