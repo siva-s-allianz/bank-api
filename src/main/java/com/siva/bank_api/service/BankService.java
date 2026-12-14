@@ -23,28 +23,28 @@ public class BankService {
         this.bankTransactionRepository = bankTransactionRepository;
     }
 
-   public String createAccount(
+    @Transactional
+public String createAccount(
         String customerName,
-        int accountNumber,
+        String accountNumber,
         double balance,
-        String accountType) {
+        String accountType,
+        String ownerUsername,
+        String createdByUsername) {
 
     if (balance <= 0) {
         return "Initial balance must be greater than 0.";
     }
 
-    // Check database for duplicate account number
     if (bankAccountRepository.findByAccountNumber(accountNumber).isPresent()) {
         return "Account already exists.";
     }
 
-    // Validate account type
     if (!accountType.equalsIgnoreCase("savings")
             && !accountType.equalsIgnoreCase("current")) {
         return "Invalid account type.";
     }
 
-    // Create database entity
     BankAccountEntity account = new BankAccountEntity(
             customerName,
             accountNumber,
@@ -54,16 +54,34 @@ public class BankService {
                     : "Current Account"
     );
 
-    // Save to H2 database
+    account.setOwnerUsername(ownerUsername);
+    account.setCreatedByUsername(createdByUsername);
+
     bankAccountRepository.save(account);
 
     return "Account created successfully.";
 }
+
+
     public List<BankAccountEntity> getAllAccounts() {
         return bankAccountRepository.findAll();
     }
 
-    public BankAccountEntity getAccountByNumber(int accountNumber) {
+    public List<BankAccountEntity> getAccountsByUsername(String username) {
+        return bankAccountRepository.findByOwnerUsername(username);
+    }
+
+    public boolean isAccountOwnedByUsername(
+            String accountNumber, String username) {
+
+        return bankAccountRepository
+                .findByAccountNumber(accountNumber)
+                .map(account ->
+                        username.equals(account.getOwnerUsername()))
+                .orElse(false);
+    }
+
+    public BankAccountEntity getAccountByNumber(String accountNumber) {
     return bankAccountRepository
             .findByAccountNumber(accountNumber)
             .orElseThrow(() ->
@@ -72,7 +90,7 @@ public class BankService {
 }
 
     @Transactional
-    public String deposit(int accountNumber, double amount) {
+    public String deposit(String accountNumber, double amount) {
 
         if (amount <= 0) {
             return "Deposit amount must be greater than 0.";
@@ -97,7 +115,7 @@ public class BankService {
     }
 
     @Transactional
-    public String withdraw(int accountNumber, double amount) {
+    public String withdraw(String accountNumber, double amount) {
         if (amount <= 0) {
             return "Withdrawal amount must be greater than 0.";
         }
@@ -120,7 +138,7 @@ public class BankService {
                 + account.getBalance();
     }
 
-   public double getBalance(int accountNumber) {
+   public double getBalance(String accountNumber) {
         BankAccountEntity account = getAccountByNumber(accountNumber);
         return account.getBalance();
     }
@@ -129,7 +147,7 @@ public BankAccountEntity saveTestAccount() {
 
     BankAccountEntity account = new BankAccountEntity(
             "Test User",
-            9999,
+            "9999",
             1000,
             "Savings Account"
     );
@@ -137,7 +155,7 @@ public BankAccountEntity saveTestAccount() {
     return bankAccountRepository.save(account);
     }
 
-    public List<BankTransactionEntity> getTransactionHistory(int accountNumber) {
+    public List<BankTransactionEntity> getTransactionHistory(String accountNumber) {
 
     getAccountByNumber(accountNumber);
 

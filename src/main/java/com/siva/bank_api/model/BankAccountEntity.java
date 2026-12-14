@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Column;
 
 @Entity
 public class BankAccountEntity {
@@ -12,12 +13,22 @@ public class BankAccountEntity {
     private Long id;
 
     private String customerName;
-    private int accountNumber;
+
+    @Column(name = "account_number", unique = true, nullable = false, length = 15)
+    private String accountNumber;
+    
     private double balance;
+    
     private String accountType;
+    
+    @Column(nullable = true)
+    private String ownerUsername;
+    
+    @Column(nullable = false)
+    private String createdByUsername;
 
     public BankAccountEntity(
-        String customerName, int accountNumber, double balance, String accountType
+        String customerName, String accountNumber, double balance, String accountType
     ) {
         this.customerName = customerName;
         this.accountNumber = accountNumber;
@@ -36,7 +47,7 @@ public class BankAccountEntity {
         return customerName;
     }
 
-    public int getAccountNumber() {
+    public String getAccountNumber() {
         return accountNumber;
     }
 
@@ -52,7 +63,7 @@ public class BankAccountEntity {
         this.customerName = customerName;
     }
 
-    public void setAccountNumber(int accountNumber) {
+    public void setAccountNumber(String accountNumber) {
         this.accountNumber = accountNumber;
     }
 
@@ -62,6 +73,23 @@ public class BankAccountEntity {
 
     public void setAccountType(String accountType) {
         this.accountType = accountType;
+    }
+
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
+
+    public void setOwnerUsername(String ownerUsername) {
+        this.ownerUsername = ownerUsername;
+    }
+
+    public String getCreatedByUsername() {
+        return createdByUsername;
+    }
+
+    public void setCreatedByUsername(String createdByUsername) {
+        this.createdByUsername = createdByUsername;
     }
 
 }
