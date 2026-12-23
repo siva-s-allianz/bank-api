@@ -1,0 +1,14 @@
+src/main/java/com/siva/bank_api/AuthController.java:127: trailing whitespace.
+[32m+[m[41m    [m
+src/main/java/com/siva/bank_api/AuthController.java:154: trailing whitespace.
+[32m+[m[41m    [m
+src/main/java/com/siva/bank_api/BankController.java:29: trailing whitespace.
+[32m+[m[41m    [m
+src/main/java/com/siva/bank_api/BankController.java:75: trailing whitespace.
+[32m+[m[41m   [m
+src/main/java/com/siva/bank_api/model/UserEntity.java:105: trailing whitespace.
+[32m+[m[41m    [m
+src/main/java/com/siva/bank_api/repository/BankAccountRepository.java:15: trailing whitespace.
+[32m+[m[32m    @EntityGraph(attributePaths = "branch")[m[41m        [m
+src/test/java/com/siva/bank_api/service/BankServiceIntegrationTest.java:256: trailing whitespace.
+[32m+[m[41m        [m

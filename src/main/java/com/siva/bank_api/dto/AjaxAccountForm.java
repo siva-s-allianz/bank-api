@@ -1,26 +1,38 @@
+
 package com.siva.bank_api.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 public class AjaxAccountForm {
 
     @NotBlank(message = "Customer name is required")
-    @jakarta.validation.constraints.Size(
-        min = 2,
-        max = 50,
-        message = "Customer name must contain 2 to 50 characters"
-    )
+    @Size(min = 2, max = 150,
+            message = "Customer name must contain 2 to 150 characters")
     private String customerName;
 
-    @NotNull(message = "Account number is required")
-    @Positive(message = "Account number must be positive")
-    private Long accountNumber;
+    @NotBlank(message = "Phone number is required")
+    @Pattern(
+        regexp = "^\\+?[0-9]{10,15}$",
+        message = "Enter a valid phone number"
+    )
+    private String phoneNumber;
+
+    @NotBlank(message = "Email is required")
+    @Email(message = "Enter a valid email address")
+    @Size(max = 150)
+    private String email;
+
+    @NotNull(message = "Branch ID is required")
+    @Positive(message = "Branch ID must be positive")
+    private Long branchId;
 
     @NotNull(message = "Balance is required")
-    @PositiveOrZero(message = "Balance cannot be negative")
+    @Positive(message = "Initial balance must be greater than zero")
     private Double balance;
 
     public String getCustomerName() {
@@ -31,12 +43,28 @@ public class AjaxAccountForm {
         this.customerName = customerName;
     }
 
-    public Long getAccountNumber() {
-        return accountNumber;
+    public String getPhoneNumber() {
+        return phoneNumber;
     }
 
-    public void setAccountNumber(Long accountNumber) {
-        this.accountNumber = accountNumber;
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public Long getBranchId() {
+        return branchId;
+    }
+
+    public void setBranchId(Long branchId) {
+        this.branchId = branchId;
     }
 
     public Double getBalance() {

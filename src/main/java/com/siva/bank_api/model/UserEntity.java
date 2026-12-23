@@ -14,6 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.OneToOne;
 
 @Entity
 @Table(name = "users")
@@ -33,6 +34,10 @@ public class UserEntity {
 
     @Column(unique = true)
     private String email;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id", unique = true)
+    private CustomerEntity customer;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
@@ -87,5 +92,13 @@ public class UserEntity {
 
     public Set<String> getRoles() {
         return roles;
+    }
+
+    public CustomerEntity getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(CustomerEntity customer) {
+        this.customer = customer;
     }
 }
