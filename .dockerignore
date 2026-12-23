@@ -7,4 +7,6 @@ build
 .env.*
 !.env.example
 *.log
-src/main/resources/application*.properties
+
+# Exclude local configuration, but include deployment configuration
+src/main/resources/application-neon.properties
