@@ -124,41 +124,42 @@ public class AuthController {
                 .body(Map.of("error", errorMessage));
     }
 
-    @PostMapping("/register")
-    public ResponseEntity<?> register(
-            @Valid @RequestBody RegisterRequest request) {
+        @PostMapping("/register")
+        public ResponseEntity<?> register(
+                @Valid @RequestBody RegisterRequest request) {
 
-        try {
-            String message = authService.register(
-                    request.fullName(),
-                    request.email(),
-                    request.username(),
-                    request.password()
-            );
+            try {
+                String message = authService.register(
+                        request.email(),
+                        request.phoneNumber(),
+                        request.username(),
+                        request.password()
+                );
 
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("message", message));
+                return ResponseEntity.status(HttpStatus.CREATED)
+                        .body(Map.of("message", message));
 
-        } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException exception) {
 
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", exception.getMessage()));
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", exception.getMessage()));
+            }
         }
-    }
 
     public record LoginRequest(String username, String password) {}
 
     public record RefreshRequest(String refreshToken) {}
-
+   
     public record RegisterRequest(
-
-        @NotBlank(message = "Full name is required")
-        @Size(min = 3, message = "Full name must contain at least 3 characters")
-        String fullName,
 
         @NotBlank(message = "Email is required")
         @Email(message = "Enter a valid email address")
         String email,
+
+        @NotBlank(message = "Phone number is required")
+        @Size(min = 10, max = 20,
+            message = "Phone number must contain 10 to 20 characters")
+        String phoneNumber,
 
         @NotBlank(message = "Username is required")
         @Size(min = 3, message = "Username must contain at least 3 characters")
@@ -167,5 +168,6 @@ public class AuthController {
         @NotBlank(message = "Password is required")
         @Size(min = 6, message = "Password must contain at least 6 characters")
         String password
-    ) {}
+        ) {}
+
 }

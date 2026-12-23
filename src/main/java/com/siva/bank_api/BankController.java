@@ -12,127 +12,134 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import org.springframework.security.core.Authentication;
 
-import com.siva.bank_api.model.BankAccount;
-import com.siva.bank_api.service.BankService;
-import com.siva.bank_api.model.BankTransaction;
 import com.siva.bank_api.model.BankAccountEntity;
 import com.siva.bank_api.model.BankTransactionEntity;
-import com.siva.bank_api.repository.UserRepository;
+import com.siva.bank_api.service.BankService;
 
-import org.springframework.security.core.Authentication;
+import com.siva.bank_api.dto.BankAccountResponse;
 
 @RestController
 @RequestMapping("/api")
 public class BankController {
 
     private final BankService bankService;
-    private final UserRepository userRepository;
 
-    public BankController(BankService bankService, UserRepository userRepository) {
+    public BankController(
+            BankService bankService) {
+
         this.bankService = bankService;
-        this.userRepository = userRepository;
     }
 
     @GetMapping("/accounts")
-    public List<BankAccountEntity> getAllAccounts(
-            Authentication authentication) {
+        public List<BankAccountResponse> getAllAccounts(
+                Authentication authentication) {
 
-        boolean isAdmin = authentication.getAuthorities()
-                .stream()
-                .anyMatch(authority ->
-                        authority.getAuthority().equals("ROLE_ADMIN"));
+        List<BankAccountEntity> accounts;
 
-        if (isAdmin) {
-            return bankService.getAllAccounts();
+        if (isAdmin(authentication)) {
+                accounts = bankService.getAllAccounts();
+        } else {
+                accounts = bankService.getAccountsByUsername(
+                        authentication.getName()
+                );
         }
 
-        return bankService.getAccountsByUsername(
-                authentication.getName()
-        );
-    }
+        return accounts.stream()
+                .map(BankAccountResponse::from)
+                .toList();
+        }
 
     @GetMapping("/accounts/{accountNumber}")
-    public ResponseEntity<?> getAccountByNumber(
-            @PathVariable String accountNumber,
-            Authentication authentication) {
+        public ResponseEntity<?> getAccountByNumber(
+                @PathVariable String accountNumber,
+                Authentication authentication) {
 
         if (!canAccessAccount(accountNumber, authentication)) {
-            return ResponseEntity.status(403)
-                    .body("You are not authorized to access this account.");
+                return ResponseEntity.status(403)
+                        .body("You are not authorized to access this account.");
         }
 
-        return ResponseEntity.ok(
-                bankService.getAccountByNumber(accountNumber)
-        );
-    }
+        BankAccountEntity account =
+                bankService.getAccountByNumber(accountNumber);
 
-    
-    
-    @PostMapping("/accounts")
-    public ResponseEntity<String> createAccount(
-            @RequestBody BankAccountRequest request,
-            Authentication authentication) {
+        return ResponseEntity.ok(
+                BankAccountResponse.from(account)
+        );
+        }
+
+    // Only administrators can create bank accounts.
+        @PostMapping("/accounts")
+        public ResponseEntity<String> createAccount(
+                @RequestBody BankAccountRequest request,
+                Authentication authentication) {
+
+        if (!isAdmin(authentication)) {
+                return ResponseEntity.status(403)
+                        .body("Only bank administrators can create accounts.");
+        }
 
         if (request.customerName() == null ||
                 request.customerName().isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body("Customer name must not be empty.");
+                return ResponseEntity.badRequest()
+                        .body("Customer name must not be empty.");
         }
 
-        if (request.accountNumber() == null ||
-                !request.accountNumber().matches("\\d{15}")) {
-            return ResponseEntity.badRequest()
-                    .body("Account number must contain exactly 15 digits.");
+        if (request.phoneNumber() == null ||
+                request.phoneNumber().isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body("Phone number must not be empty.");
+        }
+
+        if (request.email() == null ||
+                request.email().isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body("Email must not be empty.");
+        }
+
+        if (request.branchId() == null || request.branchId() <= 0) {
+                return ResponseEntity.badRequest()
+                        .body("A valid branch ID is required.");
         }
 
         if (request.accountType() == null ||
-                (!request.accountType().equalsIgnoreCase("Savings") &&
-                !request.accountType().equalsIgnoreCase("Current"))) {
-            return ResponseEntity.badRequest()
-                    .body("Account type must be Savings or Current.");
-        }
-
-        if (!Double.isFinite(request.balance()) || request.balance() <= 0) {
-            return ResponseEntity.badRequest()
-                    .body("Initial balance must be greater than zero.");
-        }
-
-       String ownerUsername;
-
-        if (isAdmin(authentication)) {
-
-            if (request.ownerUsername() == null ||
-                    request.ownerUsername().isBlank()) {
+                (!request.accountType().equalsIgnoreCase("Savings")
+                && !request.accountType().equalsIgnoreCase("Current"))) {
                 return ResponseEntity.badRequest()
-                        .body("Owner username must not be empty.");
-            }
-
-            ownerUsername = request.ownerUsername().trim();
-
-        } else {
-            ownerUsername = authentication.getName();
+                        .body("Account type must be Savings or Current.");
         }
 
-        if (!userRepository.existsByUsername(ownerUsername)) {
-            return ResponseEntity.badRequest()
-                    .body("Owner username does not exist.");
+        if (!Double.isFinite(request.balance()) ||
+                request.balance() <= 0) {
+                return ResponseEntity.badRequest()
+                        .body("Initial balance must be greater than zero.");
         }
 
-        String result = bankService.createAccount(
-                request.customerName().trim(),
-                request.accountNumber(),
-                request.balance(),
-                request.accountType(),
-                ownerUsername,
-                authentication.getName()
-        );
-        if (result.equals("Account created successfully.")) {
-            return ResponseEntity.status(201).body(result);
+        try {
+                String result = bankService.createCustomerAccount(
+                        request.customerName().trim(),
+                        request.phoneNumber().trim(),
+                        request.email().trim(),
+                        request.branchId(),
+                        request.balance(),
+                        request.accountType(),
+                        authentication.getName()
+                );
+
+                if (result.startsWith("Account created successfully.")) {
+                return ResponseEntity.status(201).body(result);
+                }
+
+                return ResponseEntity.badRequest().body(result);
+
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+                return ResponseEntity.badRequest()
+                        .body(exception.getMessage());
+        }
         }
 
-        return ResponseEntity.badRequest().body(result);
-    }
+
 
     @PostMapping("/accounts/{accountNumber}/deposit")
     public ResponseEntity<String> deposit(
@@ -145,7 +152,10 @@ public class BankController {
                     .body("You are not authorized to access this account.");
         }
 
-        String result = bankService.deposit(accountNumber, request.amount());
+        String result = bankService.deposit(
+                accountNumber,
+                request.amount()
+        );
 
         if (result != null && result.startsWith("Deposit successful")) {
             return ResponseEntity.ok(result);
@@ -153,9 +163,8 @@ public class BankController {
 
         return ResponseEntity.badRequest().body(result);
     }
-    public record DepositRequest(double amount) {
-    }
 
+    public record DepositRequest(double amount) {}
 
     @PostMapping("/accounts/{accountNumber}/withdraw")
     public ResponseEntity<String> withdraw(
@@ -168,9 +177,14 @@ public class BankController {
                     .body("You are not authorized to access this account.");
         }
 
-        String result = bankService.withdraw(accountNumber, request.amount());
+        String result = bankService.withdraw(
+                accountNumber,
+                request.amount()
+        );
 
-        if (result != null && result.startsWith("Withdrawal successful")) {
+        if (result != null &&
+                result.startsWith("Withdrawal successful")) {
+
             return ResponseEntity.ok(result);
         }
 
@@ -189,9 +203,10 @@ public class BankController {
                     .body("You are not authorized to access this account.");
         }
 
-        return ResponseEntity.ok(
-                bankService.getTransactionHistory(accountNumber)
-        );
+        List<BankTransactionEntity> transactions =
+                bankService.getTransactionHistory(accountNumber);
+
+        return ResponseEntity.ok(transactions);
     }
 
     @GetMapping("/accounts/{accountNumber}/balance")
@@ -231,12 +246,12 @@ public class BankController {
                 );
     }
 
-
-   public record BankAccountRequest(
+    public record BankAccountRequest(
         String customerName,
-        String accountNumber,
+        String phoneNumber,
+        String email,
+        Long branchId,
         double balance,
-        String accountType,
-        String ownerUsername
+        String accountType
 ) {}
 }
